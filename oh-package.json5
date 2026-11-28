@@ -2,5 +2,9 @@
   "modelVersion": "5.0.0",
   "description": "PureScan 净扫 - 零广告 · 100% 端侧处理的 AI 扫描 + 发票/合同/证件归档管家（HarmonyOS 手机 / 折叠屏 / 平板 / PC）",
   "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {
+    "@ohos/hypium": "1.0.25",
+    "@ohos/hamock": "1.0.0"
+  }
+
 }

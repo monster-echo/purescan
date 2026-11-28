@@ -112,6 +112,11 @@ jobs:
           test -n "$HAP" || { echo "::error::unsigned HAP not found"; exit 1; }
           echo "HAP=$HAP"
           ls -lh "$HAP"
+          node "$HVIGOR" assembleHap --mode module -p module=entry@ohosTest -p product=default --no-daemon
+          TEST_HAP=$(find entry/build -name '*ohosTest*.hap' -type f | head -1)
+          test -n "$TEST_HAP" || { echo "::error::ohosTest HAP not found"; exit 1; }
+          echo "TEST_HAP=$TEST_HAP"
+          ls -lh "$TEST_HAP"
 
       - name: Upload unsigned HAP
         uses: actions/upload-artifact@v4
