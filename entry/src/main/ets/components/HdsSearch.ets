@@ -11,42 +11,21 @@ export struct HdsSearch {
   @Param onInputFocus: () => void = () => {};
 
   build() {
-    Row({ space: 8 }) {
-      SymbolGlyph($r('sys.symbol.magnifyingglass'))
-        .fontSize(15)
-        .fontColor([$r('app.color.text_muted')])
-
-      TextInput({ text: this.text, placeholder: this.placeholder })
-        .layoutWeight(1)
-        .height(36)
-        .padding(0)
-        .backgroundColor(Color.Transparent)
-        .fontSize(14)
+    Column() {
+      Search({ value: this.text, placeholder: this.placeholder })
+        .width('100%')
+        .height(40)
+        .borderRadius(20)
+        .backgroundColor($r('app.color.ctrl_fill'))
+        .placeholderFont({ size: 14 })
+        .textFont({ size: 14 })
         .fontColor($r('app.color.text_primary'))
         .placeholderColor($r('app.color.text_muted'))
-        .placeholderFont({ size: 14 })
-        .caretColor($r('app.color.brand_primary'))
-        .maxLines(1)
         .onChange((value: string) => this.onTextChange(value))
         .onSubmit(() => this.onSubmit())
         .onFocus(() => this.onInputFocus())
-
-      if (this.text.length > 0) {
-        Column() {
-          SymbolGlyph($r('sys.symbol.xmark_circle_fill'))
-            .fontSize(16)
-            .fontColor([$r('app.color.text_muted')])
-        }
-        .width(22)
-        .height(22)
-        .justifyContent(FlexAlign.Center)
-        .onClick(() => this.onTextChange(''))
-      }
     }
     .width('100%')
-    .height(36)
-    .padding({ left: 12, right: 10 })
-    .borderRadius(18)
-    .backgroundColor($r('app.color.ctrl_fill'))
   }
+
 }

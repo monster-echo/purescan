@@ -5,7 +5,7 @@ import { ProgressRing } from './ProgressRing';
  */
 @ComponentV2
 export struct BrandLoading {
-  @Param text: string = '端侧就绪中';
+  @Param text: string = '正在准备';
 
   build() {
     Column({ space: 14 }) {

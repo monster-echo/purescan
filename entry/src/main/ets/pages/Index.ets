@@ -157,18 +157,18 @@ struct Index {
     Column({ space: 3 }) {
       Image(index === 0 ? $r('app.media.ic_tab_library')
         : (index === 1 ? $r('app.media.ic_tab_expense') : $r('app.media.ic_tab_settings')))
-        .width(22)
-        .height(22)
+        .width(24)
+        .height(24)
         .fillColor(this.store.activeTab === index
           ? $r('app.color.brand_primary') : $r('app.color.text_muted'))
       Text(label)
-        .fontSize(10.5)
+        .fontSize(11)
         .fontWeight(this.store.activeTab === index ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.store.activeTab === index
           ? $r('app.color.brand_primary') : $r('app.color.text_muted'))
     }
     .layoutWeight(1)
-    .height(52)
+    .height(56)
     .justifyContent(FlexAlign.Center)
     .onClick(() => this.setTab(index))
   }
@@ -182,7 +182,7 @@ struct Index {
         this.tabButton(2, '设置')
       }
       .width('100%')
-      .height(52)
+      .height(56)
 
       Row() {
         Row()
@@ -208,7 +208,7 @@ struct Index {
   @Builder
   compactContent() {
     Column() {
-      if (this.store.settings.liveViewEnabled) {
+      if (this.store.settings.liveViewEnabled && this.store.activeTab === 1) {
         Row() {
           LiveCapsule({
             text: this.store.liveCapsuleText,
@@ -524,7 +524,7 @@ struct Index {
   build() {
     Stack() {
       if (!this.store.initialized) {
-        BrandLoading({ text: '端侧就绪中' })
+        BrandLoading({ text: '正在准备' })
       } else if (this.store.isWorkbench()) {
         this.workbench()
       } else {

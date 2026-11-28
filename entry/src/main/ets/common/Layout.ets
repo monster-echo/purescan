@@ -94,7 +94,7 @@ export class Layout {
   }
 
   /** 底部 Tab 栏高度（含 Home 指示条行）。 */
-  static readonly BOTTOM_BAR_HEIGHT: number = 52;
+  static readonly BOTTOM_BAR_HEIGHT: number = 56;
   static readonly HOME_INDICATOR_HEIGHT: number = 20;
   /** 导航大标题栏高度。 */
   static readonly NAV_HEIGHT: number = 56;
