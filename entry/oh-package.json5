@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "PureScan 净扫主模块：扫描、端侧 OCR 抽取、本地归档与报销导出",
+  "main": "",
+  "author": "purescan",
+  "license": "",
+  "dependencies": {}
+}

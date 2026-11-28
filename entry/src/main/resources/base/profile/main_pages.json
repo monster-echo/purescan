@@ -1,0 +1,18 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/ScanPage",
+    "pages/ScanProcessPage",
+    "pages/DocumentDetailPage",
+    "pages/SearchPage",
+    "pages/ToolsPage",
+    "pages/IdCardPage",
+    "pages/TableOcrPage",
+    "pages/PdfImportPage",
+    "pages/ProStorePage",
+    "pages/PrivacyPage",
+    "pages/ReminderSettingPage",
+    "pages/LegalDocPage",
+    "pages/SeniorHomePage"
+  ]
+}

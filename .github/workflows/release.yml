@@ -1,0 +1,198 @@
+# PureScan · GitHub Actions Release
+#
+# 触发：push tag v1.0.0 / harmony-v1.0.0，或手动 workflow_dispatch。
+# 参考播放器工程：macos-15 + 公共工具链镜像 + hap-sign-tool 签名 + GitHub Release。
+#
+# 需要在仓库 Settings → Secrets and variables → Actions 配置：
+#   HARMONY_KEYSTORE_B64       .p12（base64）
+#   HARMONY_CERT_B64           .cer（base64）
+#   HARMONY_PROFILE_B64        .p7b（base64）
+#   HARMONY_KEY_ALIAS          keystore 别名
+#   HARMONY_KEYSTORE_PASSWORD  keystore 密码
+#   HARMONY_KEY_PASSWORD       key 密码
+# 未配置签名 secrets 时，release job 会失败并给出明确提示；普通 CI 不受影响。
+
+name: HarmonyOS Release
+
+on:
+  push:
+    tags: ['v*', 'harmony-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+env:
+  TOOLCHAIN_MIRROR_REPO: monster-echo/harmonyos-cli
+  TOOLCHAIN_VERSION: '26.0.0.105-4'
+  HAP_SIGN_TOOL: sdk/default/openharmony/toolchains/lib/hap-sign-tool.jar
+
+jobs:
+  release:
+    name: Build + sign + release (macos-15)
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Restore toolchain cache
+        id: toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/harmony-cli
+          key: harmony-cli-${{ env.TOOLCHAIN_VERSION }}-${{ runner.os }}
+
+      - name: Download & unpack toolchain
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tc"
+          gh release download "toolchain-${{ env.TOOLCHAIN_VERSION }}" \
+            --repo "$TOOLCHAIN_MIRROR_REPO" \
+            --pattern 'harmony-cli-mac-*.tar.gz.part-*' \
+            --dir "$RUNNER_TEMP/tc"
+          cat "$RUNNER_TEMP"/tc/harmony-cli-mac-*.tar.gz.part-* > "$RUNNER_TEMP/tc/toolchain.tar.gz"
+          tar -xzf "$RUNNER_TEMP/tc/toolchain.tar.gz" -C "$HOME"
+          test -f "$HOME/harmony-cli/toolchain-version" || { echo "::error::toolchain unpack failed"; exit 1; }
+          test -f "$HOME/harmony-cli/sdk/default/sdk-pkg.json" || { echo "::error::sdk-pkg.json missing"; exit 1; }
+
+      - name: Align CI SDK with toolchain
+        run: |
+          set -euo pipefail
+          sed -i '' -e 's/"targetSdkVersion": "[^"]*"/"targetSdkVersion": "26.0.0"/' build-profile.json5
+          sed -i '' -e 's/"compileSdkVersion": "[^"]*"/"compileSdkVersion": "26.0.0"/' build-profile.json5
+          sed -i '' -e 's/"modelVersion": "[^"]*"/"modelVersion": "26.0.0"/' oh-package.json5 hvigor/hvigor-config.json5
+
+      - name: Extract version
+        id: version
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_NAME}" == harmony-v* ]]; then
+            VERSION="${GITHUB_REF_NAME#harmony-v}"
+          elif [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${{ inputs.version }}"
+          fi
+          VERSION="${VERSION%%-*}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BASE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH * 100 ))
+          VERSION_CODE=$(( BASE + GITHUB_RUN_NUMBER ))
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "版本：$VERSION ($VERSION_CODE)"
+
+      - name: Update app version
+        run: |
+          set -euo pipefail
+          sed -i '' \
+            -e "s/\"versionCode\": [0-9]*/\"versionCode\": ${{ steps.version.outputs.version_code }}/" \
+            -e "s/\"versionName\": \"[^\"]*\"/\"versionName\": \"${{ steps.version.outputs.version }}\"/" \
+            AppScope/app.json5
+          grep -E 'versionName|versionCode' AppScope/app.json5
+
+      - name: Prepare signing materials
+        run: |
+          set -euo pipefail
+          for name in HARMONY_KEYSTORE_B64 HARMONY_CERT_B64 HARMONY_PROFILE_B64 \
+                      HARMONY_KEY_ALIAS HARMONY_KEYSTORE_PASSWORD HARMONY_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::缺少签名 secret：$name。请在仓库 Settings → Secrets 中配置（见 workflow 顶部注释）。"
+              exit 1
+            fi
+          done
+          mkdir -p /tmp/purescan-sign
+          printf '%s' "$HARMONY_KEYSTORE_B64" | base64 -d > /tmp/purescan-sign/purescan.p12
+          printf '%s' "$HARMONY_CERT_B64" | base64 -d > /tmp/purescan-sign/purescan.cer
+          printf '%s' "$HARMONY_PROFILE_B64" | base64 -d > /tmp/purescan-sign/purescan.p7b
+          test -s /tmp/purescan-sign/purescan.p12
+          test -s /tmp/purescan-sign/purescan.p7b
+        env:
+          HARMONY_KEYSTORE_B64: ${{ secrets.HARMONY_KEYSTORE_B64 }}
+          HARMONY_CERT_B64: ${{ secrets.HARMONY_CERT_B64 }}
+          HARMONY_PROFILE_B64: ${{ secrets.HARMONY_PROFILE_B64 }}
+          HARMONY_KEY_ALIAS: ${{ secrets.HARMONY_KEY_ALIAS }}
+          HARMONY_KEYSTORE_PASSWORD: ${{ secrets.HARMONY_KEYSTORE_PASSWORD }}
+          HARMONY_KEY_PASSWORD: ${{ secrets.HARMONY_KEY_PASSWORD }}
+
+      - name: Build unsigned HAP and APP
+        run: |
+          set -euo pipefail
+          CLI="$HOME/harmony-cli"
+          python3 - <<'PYCONFIG'
+          import json
+          from pathlib import Path
+          p = Path('build-profile.json5')
+          config = json.loads(p.read_text())
+          config['app']['signingConfigs'] = []
+          for product in config['app']['products']:
+              product.pop('signingConfig', None)
+          p.write_text(json.dumps(config, indent=2))
+          PYCONFIG
+          "$CLI/tools/ohpm/bin/ohpm" install --all
+          mkdir -p node_modules/@ohos
+          ln -sfn "$CLI/tools/hvigor/hvigor" node_modules/@ohos/hvigor
+          ln -sfn "$CLI/tools/hvigor/hvigor-ohos-plugin" node_modules/@ohos/hvigor-ohos-plugin
+          HVIGOR="$CLI/tools/hvigor/hvigor/bin/hvigor.js"
+          export NODE_PATH="$PWD/node_modules${NODE_PATH:+:$NODE_PATH}"
+          export DEVECO_SDK_HOME="$CLI/sdk"
+          node "$HVIGOR" clean --no-daemon
+          node "$HVIGOR" assembleHap --mode module -p module=entry@default -p product=default --no-daemon
+          node "$HVIGOR" assembleApp --mode project -p product=default --no-daemon
+
+      - name: Sign APP
+        env:
+          KEYSTORE_PASS: ${{ secrets.HARMONY_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.HARMONY_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HARMONY_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          UNSIGNED_APP=$(find build/outputs -name '*-unsigned.app' -type f | head -1)
+          test -n "$UNSIGNED_APP" || { echo "::error::unsigned APP not found"; find build -name '*.app' || true; exit 1; }
+          java -jar "$HOME/harmony-cli/$HAP_SIGN_TOOL" sign-app \
+            -mode localSign \
+            -keyAlias "$KEY_ALIAS" \
+            -keyPwd "$KEY_PASS" \
+            -appCertFile /tmp/purescan-sign/purescan.cer \
+            -profileFile /tmp/purescan-sign/purescan.p7b \
+            -inFile "$UNSIGNED_APP" \
+            -signAlg SHA256withECDSA \
+            -keystoreFile /tmp/purescan-sign/purescan.p12 \
+            -keystorePwd "$KEYSTORE_PASS" \
+            -outFile "/tmp/purescan-${{ steps.version.outputs.version }}.app" \
+            -compatibleVersion 20 \
+            -signCode 1
+          rm -f /tmp/purescan-sign/purescan.p12 /tmp/purescan-sign/purescan.cer /tmp/purescan-sign/purescan.p7b
+          ls -lh "/tmp/purescan-${{ steps.version.outputs.version }}.app"
+
+      - name: Upload signed APP
+        uses: actions/upload-artifact@v4
+        with:
+          name: purescan-signed-app
+          path: /tmp/purescan-${{ steps.version.outputs.version }}.app
+          retention-days: 7
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: /tmp/purescan-${{ steps.version.outputs.version }}.app
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

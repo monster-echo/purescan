@@ -1,0 +1,7 @@
+# 默认关闭混淆（build-profile 中 enable=false）。
+# 如果开启，注意保留 FormExtensionAbility / 意图 / 卡片 UI 相关类名与结构。
+-keep
+./src/main/ets/entryability
+./src/main/ets/entryformability
+./src/main/ets/entrybackupability
+./src/main/ets/widget

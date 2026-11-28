@@ -1,0 +1,36 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "scan",
+      "label": "$string:shortcut_scan",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "com.purescan.app",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "menuCode": "scan"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "library",
+      "label": "$string:shortcut_library",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "com.purescan.app",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "menuCode": "library"
+          }
+        }
+      ]
+    }
+  ]
+}

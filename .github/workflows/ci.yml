@@ -1,0 +1,122 @@
+# PureScan · GitHub Actions CI
+#
+# 参考播放器工程 harmony-webdav-player 的 macOS runner + 公共工具链镜像方案：
+#   - 校验（ubuntu）→ 构建未签名 HAP（macos-15）→ 上传 artifact
+#   - 工具链来自 monster-echo/harmonyos-cli 的 release，改版本时同步 TOOLCHAIN_VERSION
+#
+# 注意：本仓库本地开发使用 DevEco 6.1.1 / SDK API 24；CI 使用 26.0.0.105-4
+# 工具链，因此构建前会把 target/compile SDK 与 modelVersion 临时对齐到 26.0.0。
+# 这样本地和 CI 都能构建，且不改变仓库里的本地配置。
+
+name: HarmonyOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TOOLCHAIN_MIRROR_REPO: monster-echo/harmonyos-cli
+  TOOLCHAIN_VERSION: '26.0.0.105-4'
+
+jobs:
+  validate:
+    name: Pre-flight checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate
+        run: |
+          set -euo pipefail
+          python3 scripts/check-project.py
+          python3 scripts/check-api.py
+          npm install -g typescript@5.6.3
+          TSC="$(npm root -g)/typescript/lib/tsc.js" bash tests/run.sh
+
+  build:
+    name: Build unsigned HAP (macos-15)
+    needs: validate
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Restore toolchain cache
+        id: toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/harmony-cli
+          key: harmony-cli-${{ env.TOOLCHAIN_VERSION }}-${{ runner.os }}
+
+      - name: Download & unpack toolchain
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tc"
+          gh release download "toolchain-${{ env.TOOLCHAIN_VERSION }}" \
+            --repo "$TOOLCHAIN_MIRROR_REPO" \
+            --pattern 'harmony-cli-mac-*.tar.gz.part-*' \
+            --dir "$RUNNER_TEMP/tc"
+          cat "$RUNNER_TEMP"/tc/harmony-cli-mac-*.tar.gz.part-* > "$RUNNER_TEMP/tc/toolchain.tar.gz"
+          tar -xzf "$RUNNER_TEMP/tc/toolchain.tar.gz" -C "$HOME"
+          test -f "$HOME/harmony-cli/toolchain-version" || { echo "::error::toolchain unpack failed"; exit 1; }
+          test -f "$HOME/harmony-cli/sdk/default/sdk-pkg.json" || { echo "::error::sdk-pkg.json missing"; exit 1; }
+
+      - name: Align CI SDK with toolchain
+        run: |
+          set -euo pipefail
+          sed -i '' -e 's/"targetSdkVersion": "[^"]*"/"targetSdkVersion": "26.0.0"/' build-profile.json5
+          sed -i '' -e 's/"compileSdkVersion": "[^"]*"/"compileSdkVersion": "26.0.0"/' build-profile.json5
+          sed -i '' -e 's/"modelVersion": "[^"]*"/"modelVersion": "26.0.0"/' oh-package.json5 hvigor/hvigor-config.json5
+          grep -E 'targetSdkVersion|compileSdkVersion' build-profile.json5 || true
+          grep -E 'modelVersion' oh-package.json5 hvigor/hvigor-config.json5 || true
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          CLI="$HOME/harmony-cli"
+          "$CLI/tools/ohpm/bin/ohpm" install --all
+          mkdir -p node_modules/@ohos
+          ln -sfn "$CLI/tools/hvigor/hvigor" node_modules/@ohos/hvigor
+          ln -sfn "$CLI/tools/hvigor/hvigor-ohos-plugin" node_modules/@ohos/hvigor-ohos-plugin
+          HVIGOR="$CLI/tools/hvigor/hvigor/bin/hvigor.js"
+          export NODE_PATH="$PWD/node_modules${NODE_PATH:+:$NODE_PATH}"
+          export DEVECO_SDK_HOME="$CLI/sdk"
+          node "$HVIGOR" clean --no-daemon
+          node "$HVIGOR" assembleHap --mode module -p module=entry@default -p product=default --no-daemon
+          HAP=$(find entry/build -name '*-unsigned.hap' -type f | head -1)
+          test -n "$HAP" || { echo "::error::unsigned HAP not found"; exit 1; }
+          echo "HAP=$HAP"
+          ls -lh "$HAP"
+
+      - name: Upload unsigned HAP
+        uses: actions/upload-artifact@v4
+        with:
+          name: purescan-unsigned-hap
+          path: entry/build/default/outputs/default/*-unsigned.hap
+          if-no-files-found: error
+          retention-days: 7

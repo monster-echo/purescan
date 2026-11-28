@@ -1,0 +1,68 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "PureScan 净扫：零广告、100% 端侧处理的扫描与票据归档核心模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "PureScan 净扫主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "净扫"
+    },
+    {
+      "name": "reason_biometric",
+      "value": "用于指纹 / 人脸解锁加密保险箱中的证件与合同文件"
+    },
+    {
+      "name": "reason_reminder",
+      "value": "用于在合同、证件到期前通过系统代理提醒发出本地通知"
+    },
+    {
+      "name": "reason_vibrate",
+      "value": "用于扫描锁定纸张边缘、保存归档等操作提供轻触反馈"
+    },
+    {
+      "name": "widget_group_label",
+      "value": "净扫卡片"
+    },
+    {
+      "name": "widget_group_desc",
+      "value": "快捷扫描、待报销统计与到期提醒桌面卡片"
+    },
+    {
+      "name": "widget_quick_scan_display_name",
+      "value": "净扫·快捷扫描"
+    },
+    {
+      "name": "widget_quick_scan_desc",
+      "value": "点一下直接打开端侧文档扫描"
+    },
+    {
+      "name": "widget_expense_display_name",
+      "value": "净扫·待报销"
+    },
+    {
+      "name": "widget_expense_desc",
+      "value": "本月待报销发票张数与合计金额"
+    },
+    {
+      "name": "widget_expiry_display_name",
+      "value": "净扫·到期提醒"
+    },
+    {
+      "name": "widget_expiry_desc",
+      "value": "合同与证件到期倒计时"
+    },
+    {
+      "name": "shortcut_scan",
+      "value": "扫一张"
+    },
+    {
+      "name": "shortcut_library",
+      "value": "文档库"
+    }
+  ]
+}
