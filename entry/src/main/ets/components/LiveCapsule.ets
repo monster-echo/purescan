@@ -2,12 +2,12 @@
  * 实况窗胶囊（应用内表达）。
  *
  * 设计文档 5.5 的实况窗在系统状态栏/通知中心呈现；V1.0 先在应用内以同构胶囊表达
- * 「导出进度 / 归档完成 / 端侧就绪」，行为（点按跳报销单）与系统实况窗保持一致，
+ * 「导出进度 / 归档完成 / 就绪」，行为（点按跳报销单）与系统实况窗保持一致，
  * 后续接入 Live View Kit 时只需替换外层的宿主位置。
  */
 @ComponentV2
 export struct LiveCapsule {
-  @Param text: string = '端侧就绪';
+  @Param text: string = '就绪';
   @Param percent: number = 100;
   @Param visible: boolean = true;
   @Param tone: string = 'idle';

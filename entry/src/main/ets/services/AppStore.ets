@@ -105,7 +105,7 @@ export class AppStore {
   @Trace activeTab: number = 0;
 
   /** 扫描页/首页顶部状态栏的实况胶囊文案。 */
-  @Trace liveCapsuleText: string = '端侧就绪';
+  @Trace liveCapsuleText: string = '就绪';
   @Trace liveCapsulePercent: number = 100;
   @Trace liveCapsuleVisible: boolean = true;
   @Trace liveCapsuleTone: string = 'idle';
