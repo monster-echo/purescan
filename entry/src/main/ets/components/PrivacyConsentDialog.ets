@@ -27,15 +27,7 @@ export struct PrivacyConsentDialog {
   }
 
   build() {
-    Stack() {
-      // 遮罩
-      Column()
-        .width('100%')
-        .height('100%')
-        .backgroundColor($r('app.color.scrim_backdrop'))
-        .backdropBlur(8)
-
-      Column() {
+    Column() {
         Column({ space: 10 }) {
           Text('温馨提示')
             .fontSize(17)
@@ -106,16 +98,10 @@ export struct PrivacyConsentDialog {
           .height(48)
         }
         .width('100%')
-      }
-      .width('88%')
-      .constraintSize({ maxWidth: 420 })
-      .borderRadius(24)
-      .backgroundColor($r('app.color.bg_elevated'))
-      .border({ width: 0.5, color: $r('app.color.border_hairline') })
-      .clip(true)
-      .shadow({ radius: 24, color: 'rgba(0, 0, 0, 0.18)', offsetX: 0, offsetY: 8 })
+      
     }
     .width('100%')
-    .height('100%')
+    .padding({ left: 20, right: 20, top: 24, bottom: 16 })
+    .backgroundColor($r('app.color.bg_elevated'))
   }
 }

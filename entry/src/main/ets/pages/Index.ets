@@ -521,6 +521,22 @@ struct Index {
     .onClick(() => onTap())
   }
 
+  @Builder
+  privacySheet() {
+    PrivacyConsentDialog({
+      onAgree: () => this.store.acceptPrivacyPolicy(),
+      onDecline: () => this.terminateApp(),
+      onOpenTerms: () => {
+        this.store.showPrivacyDialog = false;
+        this.openLegal('terms');
+      },
+      onOpenPrivacy: () => {
+        this.store.showPrivacyDialog = false;
+        this.openLegal('privacy');
+      }
+    })
+  }
+
   build() {
     Stack() {
       if (!this.store.initialized) {
@@ -536,21 +552,18 @@ struct Index {
         .height('100%')
       }
 
-      // 首启隐私合规弹窗
-      if (this.store.showPrivacyDialog) {
-        PrivacyConsentDialog({
-          onAgree: () => this.store.acceptPrivacyPolicy(),
-          onDecline: () => this.terminateApp(),
-          onOpenTerms: () => {
-            this.store.showPrivacyDialog = false;
-            this.openLegal('terms');
-          },
-          onOpenPrivacy: () => {
-            this.store.showPrivacyDialog = false;
-            this.openLegal('privacy');
-          }
+      Stack()
+        .width(1)
+        .height(1)
+        .opacity(0)
+        .bindSheet(this.store.showPrivacyDialog, this.privacySheet(), {
+          height: '86%',
+          dragBar: true,
+          showClose: false,
+          preferType: SheetType.BOTTOM,
+          backgroundColor: $r('app.color.bg_elevated')
         })
-      }
+
     }
     .width('100%')
     .height('100%')
@@ -558,12 +571,12 @@ struct Index {
     .bindSheet(this.showXiaoyi, this.xiaoyiSheet(), {
       height: 420,
       dragBar: true,
-      showClose: true,
-      title: { title: '小艺意图直达' },
+      showClose: false,
       backgroundColor: $r('app.color.bg_elevated'),
       onDisappear: () => {
         this.showXiaoyi = false;
       }
     })
+
   }
 }
